@@ -8,6 +8,12 @@ const skipButton = document.querySelector('#skip');
 const resetButton = document.querySelector('#reset');
 const canvas = document.querySelector('#pet');
 const gateCanvas = document.querySelector('#gate-pet');
+const moveButton = document.querySelector('#care-move');
+const careButtons = {
+  eat: document.querySelector('#care-eat'),
+  rest: document.querySelector('#care-rest'),
+  prevent: document.querySelector('#care-prevent'),
+};
 
 const sprite = [
   '......11........',
@@ -27,12 +33,16 @@ const sprite = [
 ];
 
 const palette = { 1: '#273d2d', 2: '#89ae62', 3: '#f4f4c4' };
+const care = { eat: false, rest: false, prevent: false };
+const careLines = { eat: 'Pip ate.', rest: 'Pip rested.', prevent: 'Pip kept prevention.' };
 let workout = 'pending';
 let interrupted = false;
+let blink = false;
+let lastCare = '';
 
 function drawPet(target, pose) {
   const ctx = target.getContext('2d');
-  const y0 = pose === 'hop' ? 8 : pose === 'nap' ? 14 : 11;
+  const y0 = pose === 'hop' ? 8 : pose === 'nap' ? 14 : pose === 'wilt' ? 13 : 11;
   ctx.clearRect(0, 0, target.width, target.height);
   ctx.fillStyle = '#adc780';
   ctx.fillRect(10, 25, 28, 1);
@@ -40,12 +50,14 @@ function drawPet(target, pose) {
   sprite.forEach((row, y) => {
     Array.from(row).forEach((pixel, x) => {
       if (pixel === '.') return;
-      const eye = pose === 'nap' && pixel === '3';
-      ctx.fillStyle = eye ? palette[2] : palette[pixel];
+      const shutEye = y === 7 && pixel === '3' && (pose === 'nap' || blink);
+      const hideMouth = pose === 'wilt' && y === 8 && pixel === '3';
+      if (hideMouth) return;
+      ctx.fillStyle = shutEye ? palette[2] : palette[pixel];
       ctx.fillRect(16 + x, y0 + y, 1, 1);
     });
   });
-  ctx.fillStyle = '#456c42';
+  ctx.fillStyle = pose === 'wilt' ? palette[1] : '#456c42';
   if (pose === 'hop') {
     ctx.fillRect(34, 8, 5, 1);
     ctx.fillRect(36, 6, 1, 5);
@@ -60,7 +72,13 @@ function drawPet(target, pose) {
     ctx.fillRect(34, y0, 3, 1);
     ctx.fillRect(35, y0 + 1, 1, 1);
     ctx.fillRect(34, y0 + 2, 3, 1);
+  } else if (pose === 'wilt') {
+    ctx.fillRect(22, y0 + 9, 4, 1);
   }
+}
+
+function lookedAfter() {
+  return care.eat && care.rest && care.prevent && (workout === 'complete' || workout === 'skipped');
 }
 
 function render() {
@@ -69,14 +87,30 @@ function render() {
   workoutButton.hidden = available;
   workoutButton.textContent = workout === 'started' ? 'Finish demo workout' : 'Start demo workout';
 
-  if (workout === 'complete') {
+  if (lookedAfter()) {
+    speech.textContent = 'Pip is looked after today.';
+  } else if (lastCare) {
+    speech.textContent = workout === 'pending' || workout === 'started'
+      ? `${careLines[lastCare]} Workout still comes first.`
+      : careLines[lastCare];
+  } else if (workout === 'complete') {
     speech.textContent = interrupted ? 'Instagram would open now.' : 'Workout done. Pip learned a victory hop!';
   } else if (workout === 'skipped') {
     speech.textContent = interrupted ? 'Instagram would open now.' : 'Taking a day off. See you tomorrow.';
+  } else if (workout === 'started') {
+    speech.textContent = 'Pip is counting on its tiny fingers.';
   } else {
-    speech.textContent = workout === 'started' ? 'Pip is counting on its tiny fingers.' : 'Pip is warming up for your workout.';
+    speech.textContent = 'Pip is waiting on your workout.';
   }
-  const pose = workout === 'complete' ? 'hop' : workout === 'skipped' ? 'nap' : 'idle';
+
+  const settled = workout === 'complete' || workout === 'skipped';
+  moveButton.textContent = workout === 'skipped' ? 'Rest day' : workout === 'complete' ? 'Moved' : 'Move';
+  moveButton.classList.toggle('is-done', settled);
+  Object.entries(careButtons).forEach(([key, button]) => {
+    button.setAttribute('aria-pressed', String(care[key]));
+  });
+
+  const pose = workout === 'complete' ? 'hop' : workout === 'skipped' ? 'nap' : workout === 'pending' ? 'wilt' : 'idle';
   drawPet(canvas, pose);
   if (gate.open) drawPet(gateCanvas, 'ask');
 }
@@ -95,6 +129,7 @@ openButton.addEventListener('click', () => {
 workoutButton.addEventListener('click', () => {
   workout = workout === 'pending' ? 'started' : 'complete';
   interrupted = false;
+  lastCare = '';
   render();
   if (workout === 'complete') openButton.focus();
 });
@@ -110,6 +145,7 @@ skipButton.addEventListener('click', () => {
   workout = 'skipped';
   gate.close();
   interrupted = false;
+  lastCare = '';
   render();
   openButton.focus();
 });
@@ -117,7 +153,31 @@ skipButton.addEventListener('click', () => {
 resetButton.addEventListener('click', () => {
   workout = 'pending';
   interrupted = false;
+  lastCare = '';
+  care.eat = false;
+  care.rest = false;
+  care.prevent = false;
   render();
 });
+
+Object.entries(careButtons).forEach(([key, button]) => {
+  button.addEventListener('click', () => {
+    care[key] = !care[key];
+    lastCare = care[key] ? key : '';
+    render();
+  });
+});
+
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+if (!motion.matches) {
+  window.setInterval(() => {
+    blink = true;
+    render();
+    window.setTimeout(() => {
+      blink = false;
+      render();
+    }, 140);
+  }, 2600);
+}
 
 render();

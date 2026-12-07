@@ -16,6 +16,10 @@
     .status { margin: 0; font-size: .8rem; }
     canvas { display: block; width: min(100%, 230px); height: auto; margin: auto; image-rendering: pixelated; }
     .speech { min-height: 3em; margin: 0; font-weight: 700; }
+    .cares { display: flex; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .cares button { flex: 1; font-size: .75rem; padding: 6px 4px; background: #e7f3c8; color: #273d2d; }
+    .cares button[aria-pressed="true"], .cares button.is-done { background: #273d2d; color: #f4f4c4; }
+    .cares button:disabled { cursor: default; }
     .actions { margin-top: 16px; }
     button { font: inherit; font-size: .9rem; font-weight: 700; border: 0; border-radius: 9px; padding: 10px 12px; cursor: pointer; background: #403853; color: #fff; }
     button.secondary { background: #f0e5fa; color: #242339; }
@@ -38,6 +42,12 @@
       <p class="status" id="status"></p>
       <canvas id="pet" width="48" height="32" aria-hidden="true"></canvas>
       <p class="speech" id="speech" role="status"></p>
+      <ul class="cares">
+        <li><button id="care-move" type="button" disabled>Move</button></li>
+        <li><button id="care-eat" type="button" aria-pressed="false">Eat</button></li>
+        <li><button id="care-rest" type="button" aria-pressed="false">Rest</button></li>
+        <li><button id="care-prevent" type="button" aria-pressed="false">Prevent</button></li>
+      </ul>
     </section>
     <div class="actions">
       <button id="open" type="button">Try opening Instagram</button>
