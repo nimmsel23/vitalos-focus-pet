@@ -37,6 +37,12 @@ const sprite = [
 ];
 
 const palette = { 1: '#273d2d', 2: '#89ae62', 3: '#f4f4c4' };
+const parts = sprite.flatMap((row, y) => Array.from(row).flatMap((pixel, x) => {
+  if (pixel === '.') return [];
+  const group = pixel === '3' || y <= 8 ? 'face' : y >= 12 ? 'feet' : pixel === '1' ? 'edge' : 'belly';
+  return [{ x, y, pixel, group }];
+}));
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const care = { eat: false, rest: false, prevent: false };
 const careLines = { eat: 'Pip ate.', rest: 'Pip rested.', prevent: 'Pip kept prevention.' };
 let workout = 'pending';
@@ -47,47 +53,53 @@ let streak = 1500;
 let neglect = 0;
 let broken = false;
 
+function pullFor(pose) {
+  if (pose === 'hop' || pose === 'idle' || pose === 'nap') return 0;
+  if (pose === 'ask' || pose === 'angry') return -1;
+  if (pose === 'annoyed') return -0.55;
+  if (pose === 'sick') return 1;
+  return 0.75;
+}
+
+function firmGroups() {
+  const held = new Set();
+  if (care.eat) held.add('belly');
+  if (care.rest) held.add('feet');
+  if (care.prevent) held.add('edge');
+  if (workout === 'complete' || workout === 'skipped') held.add('body').add('belly').add('feet').add('edge').add('face');
+  return held;
+}
+
 function drawPet(target, pose) {
   const ctx = target.getContext('2d');
-  const y0 = pose === 'hop' ? 8 : pose === 'nap' || pose === 'sick' ? 14 : pose === 'wilt' || pose === 'annoyed' || pose === 'angry' ? 13 : 11;
+  const seated = pose === 'hop' ? -3 : pose === 'nap' ? 2 : 0;
+  const pull = pullFor(pose);
+  const held = firmGroups();
+  const wave = reduceMotion ? 0 : Math.sin(performance.now() / 280);
   ctx.clearRect(0, 0, target.width, target.height);
   ctx.fillStyle = '#adc780';
-  ctx.fillRect(10, 25, 28, 1);
-  ctx.fillRect(14, 26, 20, 1);
-  sprite.forEach((row, y) => {
-    Array.from(row).forEach((pixel, x) => {
-      if (pixel === '.') return;
-      const shutEye = y === 7 && pixel === '3' && (pose === 'nap' || pose === 'sick' || blink);
-      const hideMouth = (pose === 'wilt' || pose === 'annoyed' || pose === 'angry' || pose === 'sick') && y === 8 && pixel === '3';
-      if (hideMouth) return;
-      const body = pose === 'sick' && pixel === '2' ? '#8a8f70' : palette[pixel];
-      ctx.fillStyle = shutEye ? (pose === 'sick' ? '#8a8f70' : palette[2]) : body;
-      ctx.fillRect(16 + x, y0 + y, 1, 1);
-    });
+  ctx.fillRect(10, 27, 28, 1);
+  parts.forEach((part, i) => {
+    const locked = part.group === 'face' || held.has(part.group);
+    const spread = locked ? pull * (part.group === 'face' ? 0.15 : 0) : pull;
+    const scatter = locked ? 0 : ((i % 5) - 2) * Math.abs(pull);
+    const bob = locked ? 0 : wave * Math.abs(pull);
+    const dx = pose === 'nap' && !locked ? 0 : scatter * 0.85;
+    const reach = 3 + (i % 3);
+    const dy = seated + Math.sign(pull || 1) * Math.abs(spread) * reach + bob;
+    const down = pull >= 0 ? dy : seated + spread * reach + bob;
+    const shutEye = part.y === 8 && part.pixel === '3' && (pose === 'nap' || pose === 'sick' || blink);
+    ctx.fillStyle = pose === 'sick' && part.pixel === '2'
+      ? '#8a8f70'
+      : shutEye ? (pose === 'sick' ? '#8a8f70' : palette[2]) : palette[part.pixel];
+    ctx.fillRect(16 + part.x + dx, 11 + part.y + (pull < 0 ? down : dy), 1, 1);
   });
-  const stern = pose === 'wilt' || pose === 'annoyed' || pose === 'angry' || pose === 'sick';
-  ctx.fillStyle = stern ? palette[1] : '#456c42';
   if (pose === 'hop') {
+    ctx.fillStyle = '#456c42';
     ctx.fillRect(34, 8, 5, 1);
     ctx.fillRect(36, 6, 1, 5);
     ctx.fillRect(11, 12, 3, 1);
     ctx.fillRect(12, 11, 1, 3);
-  } else if (pose === 'ask') {
-    ctx.fillRect(34, y0 + 1, 3, 1);
-    ctx.fillRect(36, y0 + 2, 1, 2);
-    ctx.fillRect(35, y0 + 5, 1, 1);
-    ctx.fillRect(35, y0 + 7, 1, 1);
-  } else if (pose === 'nap') {
-    ctx.fillRect(34, y0, 3, 1);
-    ctx.fillRect(35, y0 + 1, 1, 1);
-    ctx.fillRect(34, y0 + 2, 3, 1);
-  } else if (pose === 'wilt' || pose === 'annoyed' || pose === 'angry' || pose === 'sick') {
-    ctx.fillRect(22, y0 + 9, pose === 'angry' ? 5 : 4, 1);
-    if (pose === 'angry') {
-      ctx.fillRect(20, y0 + 6, 2, 1);
-      ctx.fillRect(26, y0 + 6, 2, 1);
-    }
-    if (pose === 'sick') ctx.fillRect(33, y0 + 2, 1, 4);
   }
 }
 
