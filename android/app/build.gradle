@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application' version '8.13.0'
+}
+
+def shellUrl = providers.gradleProperty('focusPetShellUrl').orNull
+def shellUri = shellUrl == null ? null : new URI(shellUrl)
+if (shellUri?.scheme != 'https' || !shellUri.host || shellUri.userInfo != null) {
+    throw new GradleException('Set -PfocusPetShellUrl to the HTTPS VitalOS Shell URL.')
+}
+
+def shellOrigin = new URI(shellUri.scheme, null, shellUri.host, shellUri.port, null, null, null)
+def assetStatements = groovy.json.JsonOutput.toJson([[
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: [namespace: 'web', site: shellOrigin.toString()]
+]])
+
+android {
+    namespace 'at.vitalos.focuspet'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'at.vitalos.focuspet.debug'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        resValue 'string', 'asset_statements', assetStatements.replace('"', '\\"')
+        manifestPlaceholders = [shellUrl: shellUrl]
+    }
+
+    variantFilter { variant ->
+        if (variant.buildType.name != 'debug') {
+            variant.ignore = true
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
