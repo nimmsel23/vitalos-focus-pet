@@ -10,7 +10,11 @@
     main { width: min(100%, 410px); padding: clamp(18px, 5vw, 32px); background: #d3bee8; border: 2px solid #f1e4ff; border-radius: 18px 18px 38px 18px; box-shadow: 0 9px #8f76ac, 0 18px 34px #111424; }
     header, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     header { justify-content: space-between; margin-bottom: 14px; }
-    h1 { font-size: 1.15rem; margin: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    h1, .streak { margin: 0; }
+    h1 { font-size: 1.15rem; }
+    .streak { font-size: .8rem; }
+    #icon { width: 48px; height: 48px; border-radius: 12px; background: #e7f3c8; box-shadow: 0 3px #8f76ac; }
     small, .status { font-family: ui-monospace, monospace; }
     .screen { background: #cde2a2; color: #273d2d; border: 8px solid #403853; border-radius: 12px; padding: 16px; }
     .status { margin: 0; font-size: .8rem; }
@@ -37,7 +41,16 @@
 </head>
 <body>
   <main>
-    <header><h1>Focus Pet</h1><small>VitalOS prototype</small></header>
+    <header>
+      <div class="brand">
+        <canvas id="icon" width="16" height="16" aria-hidden="true"></canvas>
+        <div>
+          <h1>Focus Pet</h1>
+          <p class="streak" id="streak"></p>
+        </div>
+      </div>
+      <small>VitalOS prototype</small>
+    </header>
     <section class="screen" aria-label="Pip’s room">
       <p class="status" id="status"></p>
       <canvas id="pet" width="48" height="32" aria-hidden="true"></canvas>
@@ -52,9 +65,11 @@
     <div class="actions">
       <button id="open" type="button">Try opening Instagram</button>
       <button id="workout" type="button" class="secondary">Start demo workout</button>
+      <button id="late" type="button" class="secondary">Day gets late</button>
+      <button id="morning" type="button" class="secondary">Next morning</button>
       <button id="reset" type="button" class="secondary">Reset demo</button>
     </div>
-    <p class="note">Browser preview. Instagram access and workout completion are simulated.</p>
+    <p class="note">Browser preview. The streak, the launcher icon, Instagram, and workout completion are simulated. One real care keeps the streak. Only a workout or a rest day opens Instagram.</p>
   </main>
   <dialog id="gate" class="gb-boot" aria-labelledby="gate-title" aria-describedby="gate-speech">
     <div class="screen">
